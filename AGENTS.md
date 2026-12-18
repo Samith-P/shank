@@ -1,0 +1,1 @@
+Work only here. Keep synthetic sources, evaluation labels and secrets separate. Require server-side authorization before search and release. Local only. Test with python -m pytest before handoff. Record gaps in STATE.md.

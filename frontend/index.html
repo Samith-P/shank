@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SHANK CORP · Knowledge desk</title>
+<link rel="stylesheet" href="/style.css"><script defer src="/app.js"></script>
+<body>
+<section id="gate">
+<article><strong><i>S</i> SHANK CORP</strong><div class="art"></div><div><small>EMPLOYEE WORKSPACE</small><h1>Knowledge desk</h1><p>Find company policies, check your claims and trace every answer to its source.</p></div></article>
+<form id="login"><small>SECURE SIGN-IN</small><h2>Welcome back</h2><label>Employee ID<input name="id" placeholder="E006" required autocomplete="username"></label><label>Password<input name="password" type="password" autocomplete="current-password" required></label><button class="primary">Sign in →</button><p role="alert" id="error"></p></form></section>
+<section hidden id="desk"><aside><strong><i>S</i> SHANK CORP</strong><button id="new" class="primary">＋ New question</button><button id="library">▤　Documents</button><button hidden id="stats">◫　Operations</button><button hidden id="admin">◎　Sessions</button><small>RECENT</small><nav></nav><footer><div id="profile"></div><button id="logout">Sign out</button></footer></aside>
+<main><header><button id="menu" aria-label="Menu">☰</button>Knowledge desk <span>●　Local only</span></header>
+<div id="content"></div>
+<form id="composer"><input id="question" required maxlength="600" placeholder="Ask about policies or your claims…" aria-label="Question"><button class="primary" aria-label="Send">↑</button></form>
+<center>Answers use the records available to your account.</center></main></section>
+<dialog><form method="dialog"><button>Close ×</button></form><div id="panel"></div></dialog>
+<div role="status" hidden id="notice"></div></body></html>

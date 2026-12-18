@@ -1,0 +1,7 @@
+- [x] Separate backup and runtime inspection
+- [x] Seed and round-trip 25 compact sources
+- [x] Local extractive API, initial authorization and evidence viewer
+- [x] Login layout and API checks, original evaluation recorded in README
+- [ ] Authenticated browser walkthrough and clean setup verification
+- [ ] Expand source depth, OCR, local generation and dependent multi-hop
+- [ ] Broader governance, security and independent release evaluation

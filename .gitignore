@@ -1,0 +1,7 @@
+var/
+.env
+__pycache__/
+.pytest_cache/
+.venv/
+data/corpus/
+data/manifest.json
