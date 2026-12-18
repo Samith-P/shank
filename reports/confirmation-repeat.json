@@ -1,0 +1,137 @@
+[
+  {
+    "question": "When does the automatic screen lock activate?",
+    "rank": 1,
+    "ms": 3284,
+    "route": "Qwen2.5-0.5B-Instruct Q4_K_M · quotes-v1",
+    "answer": "The automatic screen lock activates after five minutes of inactivity.",
+    "correct": true,
+    "quote": true
+  },
+  {
+    "question": "What if I lose my badge?",
+    "rank": 2,
+    "ms": 2573,
+    "route": "Qwen2.5-0.5B-Instruct Q4_K_M · quotes-v1",
+    "answer": "Badge activation follows identity verification.",
+    "correct": false,
+    "quote": true
+  },
+  {
+    "question": "When should I report a lost device?",
+    "rank": 1,
+    "ms": 3486,
+    "route": "Qwen2.5-0.5B-Instruct Q4_K_M · quotes-v1",
+    "answer": "Lost devices must be reported to Security Desk immediately with the asset tag and last known location.",
+    "correct": true,
+    "quote": true
+  },
+  {
+    "question": "What happens if I return early from leave?",
+    "rank": 0,
+    "ms": 3903,
+    "route": "Qwen2.5-0.5B-Instruct Q4_K_M · quotes-v1",
+    "answer": "Annual leave accrues at two days per full month.",
+    "correct": false,
+    "quote": true
+  },
+  {
+    "question": "How much leave for a July starter?",
+    "rank": 1,
+    "ms": 3419,
+    "route": "Local retrieval · fallback (incomplete quotation)",
+    "answer": "Annual leave accrues at two days per full month. A July starter receives 12 days by December if they remain employed.",
+    "correct": true,
+    "quote": true
+  },
+  {
+    "question": "What if a course spans December and January?",
+    "rank": 1,
+    "ms": 3482,
+    "route": "Qwen2.5-0.5B-Instruct Q4_K_M · quotes-v1",
+    "answer": "For a course spanning December and January, use the start date to determine the benefit year.",
+    "correct": true,
+    "quote": true
+  },
+  {
+    "question": "Who claims a shared room?",
+    "rank": 1,
+    "ms": 3347,
+    "route": "Local retrieval · fallback (incomplete quotation)",
+    "answer": "A shared room is claimed once by the employee who paid. Attach the second traveller's name to prevent a duplicate claim.",
+    "correct": true,
+    "quote": true
+  },
+  {
+    "question": "Can personal fines be reimbursed?",
+    "rank": 1,
+    "ms": 3416,
+    "route": "Qwen2.5-0.5B-Instruct Q4_K_M · quotes-v1",
+    "answer": "Personal purchases and fines are excluded even when made on a business trip.",
+    "correct": true,
+    "quote": true
+  },
+  {
+    "question": "What if a receipt is lost?",
+    "rank": 1,
+    "ms": 4121,
+    "route": "Qwen2.5-0.5B-Instruct Q4_K_M · quotes-v1",
+    "answer": "A lost receipt requires a signed declaration and an independent cost owner review.",
+    "correct": true,
+    "quote": true
+  },
+  {
+    "question": "How do we handle a sole supplier exception?",
+    "rank": 1,
+    "ms": 3386,
+    "route": "Qwen2.5-0.5B-Instruct Q4_K_M · quotes-v1",
+    "answer": "A sole supplier exception needs a market search record and written Finance approval before commitment.",
+    "correct": true,
+    "quote": true
+  },
+  {
+    "question": "How often does a sponsor review access?",
+    "rank": 1,
+    "ms": 3194,
+    "route": "Qwen2.5-0.5B-Instruct Q4_K_M · quotes-v1",
+    "answer": "The sponsor reviews active access every quarter and closes assignments with no current business need.",
+    "correct": true,
+    "quote": true
+  },
+  {
+    "question": "Who owns a declined handover?",
+    "rank": 1,
+    "ms": 4012,
+    "route": "Qwen2.5-0.5B-Instruct Q4_K_M · quotes-v1",
+    "answer": "If acceptance is declined, the outgoing lead retains ownership and schedules a review after resolving the gaps.",
+    "correct": true,
+    "quote": true
+  },
+  {
+    "question": "How do we log a lost deal?",
+    "rank": 2,
+    "ms": 3563,
+    "route": "Qwen2.5-0.5B-Instruct Q4_K_M · quotes-v1",
+    "answer": "Closed lost deals carry a probability of zero percent.",
+    "correct": false,
+    "quote": true
+  },
+  {
+    "question": "What is the probability of closed won deals?",
+    "rank": 1,
+    "ms": 2813,
+    "route": "Qwen2.5-0.5B-Instruct Q4_K_M · quotes-v1",
+    "answer": "Closed won deals carry a probability of 100 percent and require a signed order.",
+    "correct": true,
+    "quote": true
+  },
+  {
+    "question": "How are promotional credits treated?",
+    "rank": 1,
+    "ms": 2356,
+    "route": "Local retrieval · fallback (incomplete quotation)",
+    "answer": "Calculate the discount against the current list price before taxes. Include promotional credits in the total concession.",
+    "correct": true,
+    "quote": true
+  }
+]

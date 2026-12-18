@@ -1,5 +1,5 @@
 const $=s=>document.querySelector(s), content=$('#content'),panel=$('#panel'),modal=$('dialog')
-let state
+let state,previous,controller
 function add(parent,tag,text,click){
  const el=document.createElement(tag)
  el.textContent=text
@@ -7,8 +7,8 @@ function add(parent,tag,text,click){
  parent.append(el)
  return el
 }
-async function api(path,body){
- const response=await fetch('/api/'+path,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json','X-Shank':'1'},body:JSON.stringify(body)})
+async function api(path,body,signal){
+ const response=await fetch('/api/'+path,body===undefined?{}:{signal,method:'POST',headers:{'Content-Type':'application/json','X-Shank':'1'},body:JSON.stringify(body)})
  if(response.status===401&&path!=='login'){
    $('#desk').hidden=true;$('#gate').hidden=false;modal.close();state=null;content.replaceChildren();return null
  }
@@ -22,6 +22,8 @@ function show(title){
  panel.replaceChildren();add(panel,'h2',title);modal.showModal()
 }
 function reset(){
+ previous=null
+ controller?.abort()
  $('aside').classList.remove('open')
  content.replaceChildren()
  add(content,'small','WELCOME, '+state.user.name.split(' ')[0].toUpperCase())
@@ -31,17 +33,21 @@ function reset(){
  }
 }
 function result(item){
+ previous=item.rowid
  $('aside').classList.remove('open')
  content.replaceChildren()
  add(content,'small','YOUR QUESTION')
  add(content,'h2',item.q)
  add(content,'p',item.answer)
+ if(item.route)add(content,'small',item.route+' · '+item.ms+' ms')
+ add(content,'br','')
  item.sources.forEach((name,i)=>add(content,'button',name+' ↗',async()=>{
  const src=await api('source/'+item.rowid+'/'+i)
  if(!src)return
  show(src.title)
  add(panel,'small',[src.start,src.loc].filter(Boolean).join(' · '))
  add(panel,'p',src.line)
+ if(src.route)add(panel,'p',src.route)
  add(panel,'p',src.doc?'Local BGE retrieval · exact source passage':'Local SQLite · scoped calculation')
  }))
  add(content,'button','Copy',async e=>{await navigator.clipboard.writeText(item.answer);e.target.textContent='Copied'})
@@ -73,10 +79,14 @@ $('#composer').onsubmit=async e=>{
  content.textContent='Checking accessible records…'
  const send=$('#composer button');send.disabled=true
  try{
- const r=await api('ask',{q})
+ controller=new AbortController()
+ const brief=$('#brief').checked
+ if(brief)content.textContent='Checking records and requesting a local summary…'
+ add(content,'button','Stop waiting',()=>controller.abort())
+ const r=await api('ask',{q,brief,previous},controller.signal)
  if(r){$('#question').value='';await load();if(state)result({...r,q})}
- }catch{content.textContent='The service is unavailable. Try again.'}
- finally{send.disabled=false}
+ }catch(e){content.textContent=e.name==='AbortError'?'Stopped waiting. The request may still finish in history.':'The service is unavailable. Try again.'}
+ finally{send.disabled=false;controller=null}
 }
 $('#library').onclick=async()=>{
  await load();if(!state)return
@@ -96,12 +106,17 @@ $('#library').onclick=async()=>{
  add(row,'small',d.dept+' · '+d.label+' · '+d.status)
  add(row,'br','')
  const path='document/'+d.id
- if(d.status==='published'||review)add(row,'button',d.title+' · '+d.start,async()=>{
+ if(d.status==='published'||(review&&d.status==='draft'))add(row,'button',d.title+' · '+d.start,async()=>{
  const parts=await api(path);show(d.title)
  for(const p of parts)add(panel,'p',p.loc+' — '+p.line)
  })
  else add(row,'p',d.title)
- const actions=d.status==='draft'?(review&&d.author!==u.id?['approve','reject']:[]):((review&&d.label==='internal')||d.label==='private'?['retire']:[])
+ if(review&&d.label==='internal'&&d.status==='published')add(row,'button','Restrict',async()=>{
+ const uid=prompt('Keep access only for this employee in your department. You will lose access. Enter their ID.')
+ if(uid){await api('narrow/'+d.id+'/'+encodeURIComponent(uid.toUpperCase()),{});reset();$('#library').click()}
+ })
+ if(d.status==='draft'&&state.docs.some(x=>x.status==='published'&&x.kind==='note'&&x.dept===d.dept&&x.label==='internal'&&x.title.toLowerCase()===d.title.toLowerCase()))add(row,'p','Approval replaces the published note with this name.')
+ const actions=d.status==='draft'?(review&&d.author!==u.id?['approve','reject']:[]):(d.status==='published'&&((review&&d.label==='internal')||d.label==='private')?['retire']:[])
  for(const a of actions)add(row,'button',a,async()=>{if(confirm(a+' '+d.title+'?')){await api(path+'/'+a,{});reset();$('#library').click()}})
  }
 }

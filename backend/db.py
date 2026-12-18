@@ -11,7 +11,7 @@ def digest(value):
 
 @contextmanager
 def connection():
-    c = sqlite3.connect(DB, timeout=12)
+    c = sqlite3.connect(DB, timeout=12, check_same_thread=False)
     c.row_factory = sqlite3.Row
     try:
         with c:

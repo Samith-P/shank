@@ -1,5 +1,5 @@
 import csv, html, re
-from . import ROOT
+from . import VAR
 from docx import Document
 from pptx import Presentation
 from openpyxl import Workbook, load_workbook
@@ -10,16 +10,29 @@ def roundtrip(path, title, lines):
     ext = path.suffix
     if ext == ".pdf":
         with pdf.open() as f:
-            for line in lines:
+            for index, line in enumerate(lines):
                 page = f.new_page(width=500, height=230)
                 page.insert_text((28, 40), title, fontsize=18)
                 assert page.insert_textbox((28, 70, 470, 210), line, fontsize=13) >= 0
+                if path.name.startswith(("01-", "11-")) and index == len(lines) - 1:
+                    image = page.get_pixmap(dpi=240)
+                    f.delete_page(index)
+                    page = f.new_page(width=500, height=230)
+                    page.insert_image(page.rect, pixmap=image)
             f.save(path)
         with pdf.open(path) as f:
-            return [
-                ("Page " + str(i), " ".join(p.get_text().splitlines()[1:]))
-                for i, p in enumerate(f, 1)
-            ]
+            parts = []
+            for i, p in enumerate(f, 1):
+                content = p.get_text()
+                loc = f"Page {i}"
+                if not content.strip():
+                    tp = p.get_textpage_ocr(full=True, dpi=240, tessdata=str(VAR))
+                    content = p.get_text(textpage=tp)
+                    loc += " (OCR)"
+                parts.append(
+                    (loc, " ".join(" ".join(content.splitlines()[1:]).split()))
+                )
+            return parts
     if ext == ".docx":
         f = Document()
         f.add_heading(title, 0)

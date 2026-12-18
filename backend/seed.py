@@ -83,45 +83,73 @@ def setup():
                         "insert into projects values(?,?,?)",
                         (uid, client, f"Launch-{n}"),
                     )
-        for i, (title, ext, *lines) in enumerate(facts["sources"], 1):
-            dept = list(facts["departments"])[(i - 1) // 5]
-            if isinstance(lines[-1], list):
-                values = lines.pop()
-                template = lines.pop()
-                lines.extend(template.format(k, v) for k, v in enumerate(values, 1))
-            path = corpus / f"{i:02}-{title}.{ext}"
-            parts = roundtrip(path, title, lines)
-            assert [line for _, line in parts] == lines, path
-            old = i in (4, 7, 14)
-            start = 2025 if old else 2026
-            end = 2025 if old else 9999
-            grant = {5: "E002", 10: "E022", 15: "E042", 20: "E062", 25: "E087"}.get(i)
-            label = "restricted" if grant else "internal"
-            c.execute(
-                "insert into docs values(?,?,?,?,?,?,?,'published','seed','policy')",
-                (i, title, dept, label, grant, start, end),
+        build_sources(c, facts, corpus)
+        assert n == 100
+
+
+def build_sources(c, facts, corpus, refresh=False):
+    manifest = []
+    for i, (title, ext, *lines) in enumerate(facts["sources"], 1):
+        dept = list(facts["departments"])[(i - 1) // 5]
+        if isinstance(lines[-1], list):
+            values = lines.pop()
+            template = lines.pop()
+            lines.extend(template.format(k, v) for k, v in enumerate(values, 1))
+        lines.extend(facts["guidance"][i - 1])
+        path = corpus / f"{i:02}-{title}.{ext}"
+        parts = roundtrip(path, title, lines)
+        if [line for _, line in parts] != lines:
+            raise ValueError(
+                (path, [(a, b) for (_, a), b in zip(parts, lines) if a != b])
             )
-            ingest(c, i, title, parts)
-            manifest.append(
-                dict(
-                    id=i,
-                    file=path.name,
-                    owner=dept,
-                    family=title,
-                    classification=label,
-                    grant=grant,
-                    start=start,
-                    end=end,
-                    status="published",
-                    origin="facts.yaml",
-                    sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
-                    chunks=len(parts),
-                )
+        old = i in (4, 7, 14)
+        start = 2025 if old else 2026
+        end = 2025 if old else 9999
+        grant = {5: "E002", 10: "E022", 15: "E042", 20: "E062", 25: "E087"}.get(i)
+        label = "restricted" if grant else "internal"
+        if refresh:
+            assert c.execute(
+                "select 1 from docs where id=? and author='seed' and title=?",
+                (i, title),
+            ).fetchone()
+            c.execute("delete from chunks where doc=?", (i,))
+        c.execute(
+            "insert or ignore into docs values(?,?,?,?,?,?,?,'published','seed','policy')",
+            (i, title, dept, label, grant, start, end),
+        )
+        ingest(c, i, title, parts)
+        manifest.append(
+            dict(
+                id=i,
+                file=path.name,
+                owner=dept,
+                family=title,
+                classification=label,
+                grant=grant,
+                start=start,
+                end=end,
+                status="published",
+                origin="facts.yaml",
+                sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
+                chunks=len(parts),
             )
-        assert n == 100 and len(manifest) == 25
-        (ROOT / "data/manifest.json").write_text(json.dumps(manifest, indent=2))
-        print(n, "employees", len(manifest), "sources")
+        )
+    assert len(manifest) == 25
+    (ROOT / "data/manifest.json").write_text(json.dumps(manifest, indent=2))
+    print(len(manifest), "sources", sum(x["chunks"] for x in manifest), "passages")
 
 
 if __name__ == "__main__":
-    setup()
+    import sys
+
+    if sys.argv[1:] == ["--refresh"]:
+        with connection() as c:
+            c.execute("begin immediate")
+            build_sources(
+                c,
+                yaml.safe_load((ROOT / "data/facts.yaml").read_text()),
+                ROOT / "data/corpus",
+                True,
+            )
+    else:
+        setup()

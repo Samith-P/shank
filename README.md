@@ -4,7 +4,7 @@ Local synthetic assessment prototype. From this folder on the prepared Windows l
 
     python -m uvicorn backend.app:app --host 127.0.0.1 --port 8791 --no-access-log
 
-Open http://127.0.0.1:8791 and use the E006 row of var/accounts.tsv. Keep that file private. Ctrl+C stops a foreground server. On a fresh checkout with Python 3.12, run .\setup.ps1 once, then .\run.ps1. Setup downloads dependencies and checksum-pinned Xenova/bge-small-en-v1.5 ONNX artifacts. The clean installation script has not been independently exercised. The current laptop uses installed Python packages plus var/deps.
+Open http://127.0.0.1:8791 and use the E006 row of var/accounts.tsv. Keep that file private. Ctrl+C stops a foreground server. On a fresh Windows x64 checkout with Python 3.12 and curl, run .\setup.ps1 once, then .\run.ps1. Setup needs internet for packages and checksum-pinned assets. Inference is local. The prepared laptop uses system Python plus var/deps. See RELEASE.md for the updated measurements.
 
 ## Reviewer walkthrough
 
@@ -18,6 +18,10 @@ Try each question separately. Click the source button to check a passage or calc
 - P1 incident acknowledgement in 2025
 - G2 hotel limit and total of my claims
 - Payroll audit reference
+- What is the deadline to submit a travel claim?
+- My hotel limit for 3 nights
+
+Check the local Qwen option for the first question and then type "What about 2025?" in the composer. Inspect the handbook citations for both answers. Use New question to clear the follow-up reference.
 
 Sign out and try E022 for the named payroll grant. Other named grants are E002, E042, E062 and E087. The first employee of each department is head and the next two are reviewers. E004 can revoke sessions and E005 can see operational metadata. Neither receives automatic access to restricted sources. Grade affects entitlement only.
 
@@ -49,4 +53,4 @@ Assistant-authored E006 cases check expected substrings, reference counts, cited
 
 ## Scope and risks
 
-This checkpoint uses extractive answers without a generative LLM. No OCR, hosted mode, independent semantic grading, full ranking metrics, cold-start or peak memory benchmark. Documents are short examples. SQL handles personal aggregates with limited filters. The router can misinterpret unsupported questions. Classification is keyword-based and requires human review. No multi-owner approvals, granular reclassification, conversational follow-ups or cancellation. Authorization is application-level only. Anyone reading the local files can access the synthetic records. No production use. Browser verification covered the login layout. Authenticated flows were tested through the API.
+The default response quotes full passages. Optional local generation is constrained to select one sentence per matched source. A verbatim quote may miss the intended answer. The router can misinterpret unsupported questions. Classification is keyword-based and requires human review. Only plain text uploads are supported. Approving a shared note with the same filename in the same department replaces the previous shared note. Restricting an internal document preserves access for one selected colleague and removes it for everyone else, including the reviewer. No multi-owner approvals. Authorization is application-level only. Anyone reading local files can access the synthetic records. Use this on loopback with fictional data only.

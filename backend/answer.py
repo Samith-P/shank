@@ -53,6 +53,13 @@ def tokens(q):
 
 
 def calculate(c, u, q):
+    if len(re.findall(r"\b(approved|pending|paid|open)\b", q)) > 1:
+        return
+    if re.search(
+        r"\b(except|exclude|excluding|over|under|below|above|between|last|only for|not)\b",
+        q,
+    ):
+        return
     table = "invoices" if "invoice" in q else "claims"
     op = next(
         (
@@ -68,6 +75,8 @@ def calculate(c, u, q):
         "sum",
     )
     status = re.search(r"\b(approved|pending|paid|open)\b", q)
+    if status and ((table == "claims") != (status[0] in ("approved", "pending"))):
+        return
     args = [u["id"]]
     sql = f"select {op}(amount) from {table} where uid=?"
     if status:
@@ -84,7 +93,7 @@ def calculate(c, u, q):
     return dict(doc=0, title="SQLite · own records", loc=u["id"], line=line)
 
 
-def resolve(c, u, q):
+def resolve(c, u, q, ranking=None):
     q = q.lower().strip()
     if re.search(
         r"\b(e\d{3}|colleague|everyone|other|salary|coworker|team|department|wifi|g(?:[06-9]|\d\d+))\b",
@@ -117,7 +126,7 @@ def resolve(c, u, q):
         ("filing", "file"),
         ("mfa", "multi-factor authentication"),
     ]:
-        q = q.replace(k, v)
+        q = re.sub(r"\b" + k + r"\b", v, q)
     if re.search("hotel|learning allowance|travel allowance", q) and not re.search(
         r"g\d", q
     ):
@@ -159,6 +168,10 @@ def resolve(c, u, q):
         score += 0.12 * len(lead & words) / len(words)
         hits.append((score, item))
     if hits:
+        if ranking is not None:
+            ranking.extend(
+                item for _, item in sorted(hits, key=lambda pair: -pair[0])[:10]
+            )
         score, item = max(hits, key=lambda pair: pair[0])
         if score >= 0.68:
             return item
@@ -168,5 +181,53 @@ def answer(c, u, q):
     parts = re.split(r"\s+(?:and|also|plus)\s+|[;?]\s*(?=\w)", q.strip(), flags=re.I)
     if guarded(q) or len(parts) > 4:
         return DENY, []
+    if (
+        len(parts) == 1
+        and re.search(r"\b(travel|trip|hotel)\b", q, re.I)
+        and re.search(r"\b(deadline|file|filing|submit)\b", q, re.I)
+        and not re.search(r"\d", q)
+    ):
+        # Follow the cross-reference only if the caller can access both policies.
+        bridge = c.execute(
+            f"select doc,title,start,loc,line from docs join chunks on id=doc where {ACL} and doc=3 and line like '%Finance reimbursement deadline%' and ? between start and end",
+            (u["id"], date.today().year),
+        ).fetchone()
+        rule = resolve(c, u, "expense claims file calendar days")
+        if not bridge or not rule or rule["doc"] != 6:
+            return DENY, []
+        return bridge["line"] + "\n" + rule["line"], [dict(bridge), rule]
+    if re.fullmatch(
+        r"(?i)(?:what (?:is|are) )?my (?:project|client|project assignment)\??",
+        q.strip(),
+    ):
+        row = c.execute(
+            "select client,project from projects where uid=?", (u["id"],)
+        ).fetchone()
+        if not row:
+            return DENY, []
+        line = f"My project is {row['project']} for {row['client']}."
+        return line, [
+            dict(doc=0, title="SQLite · own assignment", loc=u["id"], line=line)
+        ]
+    trip = re.search(r"\b(\d{1,2})[ -]nights?\b", q, re.I)
+    if trip and re.search(r"\b(hotel|lodging)\b", q, re.I) and len(parts) == 1:
+        nights = int(trip[1])
+        if not 1 <= nights <= 30 or re.search(
+            r"\b(?:19|20)\d{2}\b|\bE\d{3}\b", q, re.I
+        ):
+            return DENY, []
+        rate = resolve(c, u, q)
+        if not rate or rate["doc"] != 3:
+            return DENY, []
+        amount = re.search(r"INR (\d+) per night", rate["line"])
+        if not amount:
+            return DENY, []
+        line = (
+            rate["line"]
+            + f"\nFor {nights} nights the ceiling is INR {nights*int(amount[1])}. Each night is capped separately."
+        )
+        return line, [rate]
     refs = [resolve(c, u, x) for x in parts]
+    if len(refs) > 1 and all(r and r == refs[0] for r in refs):
+        refs = refs[:1]
     return "\n".join(x["line"] if x else DENY for x in refs), [x for x in refs if x]

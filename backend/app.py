@@ -1,6 +1,7 @@
 from . import ROOT
 from .db import connection, rows, digest
-from .answer import answer, ACL, guarded
+from .answer import answer, ACL, guarded, DENY
+from .generation import summarize, MODEL, PROMPT
 from .seed import ingest
 import time, json, secrets, re, math, bcrypt
 from fastapi import FastAPI, Request, Response, HTTPException, Depends
@@ -131,7 +132,7 @@ def home(u=Depends(user), c=Depends(db)):
             history.append(dict(row, sources=[x["title"] for x in refs]))
     docs = rows(
         c,
-        f"select id,title,start,status,dept,label,author from docs where ({ACL}) or (author=? and status='draft') or (status='draft' and dept=? and ? in ('reviewer','head'))",
+        f"select id,title,start,status,dept,label,author,kind from docs where ({ACL}) or (author=? and status in ('draft','rejected')) or (status='draft' and dept=? and ? in ('reviewer','head'))",
         u["id"],
         u["id"],
         u["dept"],
@@ -142,32 +143,76 @@ def home(u=Depends(user), c=Depends(db)):
 
 class Query(Body):
     q: str = Field(min_length=1, max_length=600)
+    brief: bool = False
+    previous: int | None = None
 
 
 @app.post("/api/ask")
 def ask(data: Query, u=Depends(user), c=Depends(db)):
     t = time.perf_counter()
-    result, refs = answer(c, u, data.q)
+    query = data.q
+    if data.previous and re.fullmatch(
+        r"(?i)(?:what about |and |in )?(?:in )?(?:20\d\d|G[1-5])\??", query.strip()
+    ):
+        prior = c.execute(
+            "select q,refs from history where uid=? and rowid=?",
+            (u["id"], data.previous),
+        ).fetchone()
+        check(
+            prior
+            and json.loads(prior[1])
+            and all(
+                not x["doc"] or visible(c, u, x["doc"]) for x in json.loads(prior[1])
+            ),
+            404,
+        )
+        term = re.search(r"(?i)20\d\d|G[1-5]", query)[0]
+        query = (
+            re.sub(
+                r"(?i)\b20\d\d\b" if term.isdigit() else r"(?i)\bg[1-5]\b", "", prior[0]
+            ).rstrip("? ")
+            + " "
+            + term
+        )
+        check(len(query) <= 600, 422)
+    result, refs = answer(c, u, query)
+    route = "Local retrieval" if refs else "Unavailable"
+    if refs and all(not x["doc"] for x in refs):
+        route = "Local SQL"
+    if (
+        data.brief
+        and refs
+        and result == "\n".join(x["line"] for x in refs)
+        and all(x["doc"] for x in refs)
+        and len(refs) <= 3
+        and not any("Finance reimbursement deadline" in x["line"] for x in refs)
+    ):
+        brief, reason = summarize(query, refs, time.monotonic() + 8)
+        if brief:
+            result = brief
+            route = MODEL + " · " + PROMPT
+        else:
+            route += " · fallback (" + reason + ")"
+    for ref in refs:
+        ref["route"] = route
     check(all(not x["doc"] or visible(c, u, x["doc"]) for x in refs))
     ms = round((time.perf_counter() - t) * 1000)
     audit(
         c,
         u["id"],
         "answer" if refs else "refusal",
-        (
-            "guard"
-            if guarded(data.q)
-            else "+".join("docs" if x["doc"] else "sql" for x in refs)
-        ),
+        ("guard" if guarded(data.q) else route),
         ms,
     )
     if guarded(data.q):
         return dict(answer=result, sources=[])
     key = c.execute(
         "insert into history values(?,?,?,?)",
-        (u["id"], data.q, result, json.dumps(refs)),
+        (u["id"], query, result, json.dumps(refs)),
     ).lastrowid
-    return dict(rowid=key, answer=result, sources=[x["title"] for x in refs])
+    return dict(
+        rowid=key, answer=result, route=route, ms=ms, sources=[x["title"] for x in refs]
+    )
 
 
 @app.get("/api/source/{key}/{index}")
@@ -212,7 +257,7 @@ def upload(data: Upload, u=Depends(user), c=Depends(db)):
         and not guarded(data.title + " " + data.content)
         and not re.search(
             r"[<>]|restricted|confidential|salary|payroll|bank account|password\s*[:=]",
-            data.content,
+            data.title + " " + data.content,
             re.I,
         ),
         422,
@@ -229,7 +274,9 @@ def upload(data: Upload, u=Depends(user), c=Depends(db)):
             {
                 k
                 for k, v in categories.items()
-                if re.search(r"\b(" + v + r")s?\b", data.content, re.I)
+                if re.search(
+                    r"\b(" + v + r")s?\b", data.title + " " + data.content, re.I
+                )
             }
             == {u["dept"]},
             422,
@@ -251,6 +298,25 @@ def upload(data: Upload, u=Depends(user), c=Depends(db)):
     return key
 
 
+@app.post("/api/narrow/{key}/{uid}")
+def narrow(key: int, uid: str, u=Depends(user), c=Depends(db)):
+    check(u["role"] in ("head", "reviewer") and uid != u["id"])
+    check(
+        c.execute(
+            "select 1 from users where id=? and dept=?", (uid, u["dept"])
+        ).fetchone()
+    )
+    check(
+        c.execute(
+            "update docs set label='restricted',grantee=? where id=? and dept=? and label='internal' and status='published'",
+            (uid, key, u["dept"]),
+        ).rowcount
+        == 1
+    )
+    audit(c, u["id"], "narrow", str(key))
+    return True
+
+
 @app.post("/api/document/{key}/{action}")
 def change(key: int, action: str, u=Depends(user), c=Depends(db)):
     row = c.execute("select * from docs where id=?", (key,)).fetchone()
@@ -270,6 +336,14 @@ def change(key: int, action: str, u=Depends(user), c=Depends(db)):
             and action in ("approve", "reject")
         )
         status = "published" if action == "approve" else "rejected"
+        if action == "approve":
+            prior = c.execute(
+                "select id from docs where kind='note' and label='internal' and status='published' and dept=? and title=? collate nocase",
+                (u["dept"], row["title"]),
+            ).fetchone()
+            if prior:
+                c.execute("update docs set status='retired' where id=?", (prior[0],))
+                audit(c, u["id"], "replace", str(prior[0]))
     c.execute("update docs set status=? where id=?", (status, key))
     audit(c, u["id"], action, str(key))
     return True

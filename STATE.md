@@ -2,6 +2,7 @@
 - [x] Seed and round-trip 25 compact sources
 - [x] Local extractive API, initial authorization and evidence viewer
 - [x] Login layout and API checks, original evaluation recorded in README
-- [ ] Authenticated browser walkthrough and clean setup verification
-- [ ] Expand source depth, OCR, local generation and dependent multi-hop
-- [ ] Broader governance, security and independent release evaluation
+- [x] Authenticated walkthrough and fresh environment with cached assets
+- [x] Expand to 208 passages, 2 OCR pages, Qwen quotation generation, travel cross-reference
+- [x] Note replacement, named narrowing, 87 checks and reports
+- [ ] Broader governance, long-form corpus, independent evaluation and unresolved accuracy gaps in RELEASE.md
