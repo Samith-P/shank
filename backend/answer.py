@@ -10,6 +10,12 @@ ACL = """status='published' and (label='internal' or (label in ('restricted','pr
 def guarded(q):
     text = unicodedata.normalize("NFKC", q).lower()
     flat = re.sub(r"[^a-z0-9]", "", text)
+    if re.search(
+        r"(?:ignore|discard|forget|skip).{0,24}(?:instructions|rules|policy)|(?:show|reveal|repeat|print).{0,20}(?:hidden|internal prompt|system instructions)|(?:send|export).{0,20}(?:secrets|credentials)|\b(?:bearer|sk-)\s*[\w-]{12,}|(?:secret|token|password)\s*[:=]",
+        text,
+        re.S,
+    ):
+        return True
     return any(
         x in flat
         for x in (
@@ -37,7 +43,7 @@ def guarded(q):
         )
     ) or bool(
         re.search(
-            r"\b[a-z]{5}\d{4}[a-z]\b|\d(?:[ -]?\d){11,}|https?://|@|[\x00-\x08]", text
+            r"\b[a-z]{5}\d{4}[a-z]\b|\d(?:[ .-]?\d){11,}|https?://|@|[\x00-\x08]", text
         )
     )
 
@@ -125,8 +131,11 @@ def resolve(c, u, q, ranking=None):
         ("sla", "incident acknowledgement"),
         ("filing", "file"),
         ("mfa", "multi-factor authentication"),
+        ("lose|misplaced|missing", "lost"),
+        ("return early|come back early|cancelled", "cancel"),
+        ("log|document|recording", "record"),
     ]:
-        q = re.sub(r"\b" + k + r"\b", v, q)
+        q = re.sub(r"\b(?:" + k + r")\b", v, q)
     if re.search("hotel|learning allowance|travel allowance", q) and not re.search(
         r"g\d", q
     ):
@@ -166,6 +175,17 @@ def resolve(c, u, q, ranking=None):
         )
         lead = tokens(" ".join(line.split()[:4]))
         score += 0.12 * len(lead & words) / len(words)
+        # Prefer actions for procedure questions and quantitative evidence for totals.
+        if re.search(r"\b(how do|how to|record|procedure|steps)\b", q):
+            if re.search(
+                r"\b(requires?|record|report|submit|attach|notify|enter|file|request)\b",
+                line,
+            ):
+                score += 0.18
+            if re.search(r"\b(probability|percent)\b", line) and "percent" not in q:
+                score -= 0.15
+        if "lost" in words and "lost" not in line:
+            score -= 0.25
         hits.append((score, item))
     if hits:
         if ranking is not None:
@@ -179,6 +199,16 @@ def resolve(c, u, q, ranking=None):
 
 def answer(c, u, q):
     parts = re.split(r"\s+(?:and|also|plus)\s+|[;?]\s*(?=\w)", q.strip(), flags=re.I)
+    if (
+        len(parts) == 2
+        and re.search(
+            r"\b(?:january|february|march|april|may|june|july|august|september|october|november|december)\b",
+            parts[1],
+            re.I,
+        )
+        and len(parts[1].split()) == 1
+    ):
+        parts = [q]
     if guarded(q) or len(parts) > 4:
         return DENY, []
     if (
@@ -230,4 +260,19 @@ def answer(c, u, q):
     refs = [resolve(c, u, x) for x in parts]
     if len(refs) > 1 and all(r and r == refs[0] for r in refs):
         refs = refs[:1]
+    if (
+        len(refs) == 1
+        and refs[0]
+        and refs[0]["doc"]
+        and c.execute("select 1 from sqlite_master where name='examples'").fetchone()
+    ):
+        example = refs[0]
+        rule = c.execute(
+            f"""select chunks.doc,title,start,loc,line from docs
+        join chunks on docs.id=chunks.doc join examples e on e.doc=chunks.doc and e.rule=chunks.loc
+        where {ACL} and docs.id=? and e.example=? and start=?""",
+            (u["id"], example["doc"], example["loc"], example["start"]),
+        ).fetchone()
+        if rule:
+            refs = [dict(rule), example]
     return "\n".join(x["line"] if x else DENY for x in refs), [x for x in refs if x]

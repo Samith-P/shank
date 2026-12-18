@@ -82,8 +82,10 @@ $('#composer').onsubmit=async e=>{
  controller=new AbortController()
  const brief=$('#brief').checked
  if(brief)content.textContent='Checking records and requesting a local summary…'
- add(content,'button','Stop waiting',()=>controller.abort())
- const r=await api('ask',{q,brief,previous},controller.signal)
+ const job=crypto.randomUUID()
+ controller.signal.addEventListener('abort',()=>api('stop/'+job,{}).catch(()=>{}),{once:true})
+ add(content,'button','Stop',()=>controller.abort())
+ const r=await api('ask',{q,brief,previous,job},controller.signal)
  if(r){$('#question').value='';await load();if(state)result({...r,q})}
  }catch(e){content.textContent=e.name==='AbortError'?'Stopped waiting. The request may still finish in history.':'The service is unavailable. Try again.'}
  finally{send.disabled=false;controller=null}
@@ -93,16 +95,17 @@ $('#library').onclick=async()=>{
  show('Documents')
  add(panel,'p','Upload a plain text file (.txt, up to 12 KB). Shared notes require department review.')
  const file=add(panel,'input','');file.type='file';file.accept='.txt'
- for(const priv of [true,false])add(panel,'button',priv?'Add privately':'Submit for review',async()=>{
+ for(const mode of ['Add privately','Submit for review','Joint review'])add(panel,'button',mode,async()=>{
  const f=file.files[0]
  if(!f||f.size>12000)throw Error('Choose a text file up to 12 KB.')
- await api('upload',{title:f.name,content:new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer()),private:priv})
+ await api('upload',{title:f.name,content:new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer()),private:mode==='Add privately',joint:mode==='Joint review'})
  $('#library').click()
  })
  const u=state.user
  for(const d of state.docs){
  const row=add(panel,'div','')
- const review=['reviewer','head'].includes(u.role)&&u.dept===d.dept
+ const review=['reviewer','head'].includes(u.role)&&(d.pending?d.pending.includes(u.dept):u.dept===d.dept)
+ if(d.pending)add(row,'p','Awaiting approval from '+d.pending.join(', '))
  add(row,'small',d.dept+' · '+d.label+' · '+d.status)
  add(row,'br','')
  const path='document/'+d.id
@@ -123,7 +126,18 @@ $('#library').onclick=async()=>{
 $('#stats').onclick=async()=>{
  const s=await api('stats');show('Operations')
  add(panel,'p',s.requests+' requests · p50 / p95 / max (ms) '+s.timings.join(' / '))
+ for(const r of s.routes)add(panel,'div',r.detail+' · '+r.count+' requests')
+ add(panel,'h3','Recent events')
  for(const r of s.events)add(panel,'div',[r.action,r.detail,r.ms+' ms'].join(' · '))
 }
-$('#admin').onclick=()=>{show('Sessions');const id=add(panel,'input','');id.placeholder='Employee ID';add(panel,'button','Revoke sessions',async()=>{await api('revoke/'+encodeURIComponent(id.value),{});modal.close()})}
+$('#admin').onclick=()=>{
+ show('Account access')
+ const id=add(panel,'input','');id.placeholder='Employee ID'
+ for(const action of ['Revoke sessions','Disable','Enable'])add(panel,'button',action,async()=>{
+ const uid=id.value.trim().toUpperCase()
+ if(!/^E\d{3}$/.test(uid)||!confirm(action+' for '+uid+'?'))return
+ await api(action==='Revoke sessions'?'revoke/'+uid:'account/'+uid+'/'+action.toLowerCase(),{})
+ modal.close()
+ })
+}
 load().then(()=>{if(state)reset()})

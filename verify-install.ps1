@@ -7,6 +7,7 @@ foreach ($name in @('backend','frontend','tests','requirements.txt','setup.ps1',
 }
 New-Item -ItemType Directory -Path "$trial/data","$trial/var" | Out-Null
 Copy-Item data/facts.yaml -Destination "$trial/data"
+Copy-Item data/cases.yaml -Destination "$trial/data"
 foreach ($file in @('cpu.zip','eng.traineddata','tokenizer.json','model_quantized.onnx','qwen.gguf')) {
  Copy-Item -LiteralPath "var/$file" -Destination "$trial/var"
 }

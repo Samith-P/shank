@@ -8,6 +8,10 @@ Open http://127.0.0.1:8791 and use the E006 row of var/accounts.tsv. Keep that f
 
 ## Reviewer walkthrough
 
+The current build includes 25 sources with 208 rules and guidance passages plus 200 worked cases. Keep data/cases.yaml with data/facts.yaml. Run python -m backend.seed --refresh on a previous installation after stopping the app to regenerate the seed documents and index. This preserves accounts, notes and publication status but rewrites the generated files.
+
+For joint approval, use E006 to submit a text note containing "Leave changes affecting an expense require a second review." Select Joint review. Approve as E003 and check that the document is still pending. Approve as E022 and verify publication. E004 can suspend or restore accounts. The Stop button requests server cancellation during generation.
+
 Try each question separately. Click the source button to check a passage or calculation.
 
 - How many annual leave days do I get?
@@ -35,7 +39,7 @@ The seed script generates 100 accounts, 300 claims, 100 invoices and 100 project
 
 ## Evidence
 
-Run python -m pytest -q from this directory. On a fresh setup use .venv\Scripts\python.exe instead of python. Tests require normal Windows loopback access. Four integration scenarios plus 50 templated malicious strings and 30 benign strings passed. Filter examples are ten attack phrases in five wrappers and ten ordinary topics in three wrappers. They are not independent attacks or proof of safety.
+Run python -m pytest -q from this directory. On a fresh setup use .venv\Scripts\python.exe instead of python. Tests require normal Windows loopback access. The expanded suite passed 101 tests. Filter examples are ten attack phrases in five wrappers and ten ordinary topics in three wrappers. They are not independent attacks or proof of safety.
 
 Run python -m pytest -qs tests/evaluate.py for a repeat measurement on a temporary database copy. Read the printed scores, not pytest's exit status. The original local output is var/evaluation.json. Repeats use var/repeat-evaluation.json.
 
@@ -53,4 +57,4 @@ Assistant-authored E006 cases check expected substrings, reference counts, cited
 
 ## Scope and risks
 
-The default response quotes full passages. Optional local generation is constrained to select one sentence per matched source. A verbatim quote may miss the intended answer. The router can misinterpret unsupported questions. Classification is keyword-based and requires human review. Only plain text uploads are supported. Approving a shared note with the same filename in the same department replaces the previous shared note. Restricting an internal document preserves access for one selected colleague and removes it for everyone else, including the reviewer. No multi-owner approvals. Authorization is application-level only. Anyone reading local files can access the synthetic records. Use this on loopback with fictional data only.
+The default response quotes full passages. Optional local generation selects one sentence per matched source when suitable. A verbatim quote may miss the intended answer. Classification is keyword-based and requires human review. Only plain text uploads are supported. Approving a shared note with the same filename in the same department replaces the previous shared note after all required approvals. Restricting an internal document preserves access for one selected colleague and removes it for everyone else, including the reviewer. Authorization is application-level only. Anyone reading local files can access the synthetic records. Use this on loopback with fictional data only.

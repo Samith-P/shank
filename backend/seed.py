@@ -89,6 +89,9 @@ def setup():
 
 def build_sources(c, facts, corpus, refresh=False):
     manifest = []
+    examples = yaml.safe_load((ROOT / "data/cases.yaml").read_text(encoding="utf8"))
+    if len(examples) != 25:
+        raise ValueError("Case registry incomplete")
     for i, (title, ext, *lines) in enumerate(facts["sources"], 1):
         dept = list(facts["departments"])[(i - 1) // 5]
         if isinstance(lines[-1], list):
@@ -97,7 +100,8 @@ def build_sources(c, facts, corpus, refresh=False):
             lines.extend(template.format(k, v) for k, v in enumerate(values, 1))
         lines.extend(facts["guidance"][i - 1])
         path = corpus / f"{i:02}-{title}.{ext}"
-        parts = roundtrip(path, title, lines)
+        parts = roundtrip(path, title, lines, examples[i - 1])
+        lines += examples[i - 1]
         if [line for _, line in parts] != lines:
             raise ValueError(
                 (path, [(a, b) for (_, a), b in zip(parts, lines) if a != b])
@@ -118,6 +122,17 @@ def build_sources(c, facts, corpus, refresh=False):
             (i, title, dept, label, grant, start, end),
         )
         ingest(c, i, title, parts)
+        c.execute(
+            "create table if not exists examples(doc integer,example text,rule text,primary key(doc,example))"
+        )
+        c.execute("delete from examples where doc=?", (i,))
+        c.executemany(
+            "insert into examples values(?,?,?)",
+            [
+                (i, part[0], parts[n][0])
+                for n, part in enumerate(parts[-len(examples[i - 1]) :])
+            ],
+        )
         manifest.append(
             dict(
                 id=i,
@@ -129,13 +144,27 @@ def build_sources(c, facts, corpus, refresh=False):
                 start=start,
                 end=end,
                 status="published",
-                origin="facts.yaml",
+                origin="facts.yaml + cases.yaml",
                 sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
                 chunks=len(parts),
             )
         )
     assert len(manifest) == 25
-    (ROOT / "data/manifest.json").write_text(json.dumps(manifest, indent=2))
+    (corpus.parent / "manifest.json").write_text(json.dumps(manifest, indent=2))
+    if refresh:
+        for rowid, raw in c.execute("select rowid,refs from history").fetchall():
+            refs = json.loads(raw)
+            for ref in refs:
+                if 1 <= ref["doc"] <= 25:
+                    match = c.execute(
+                        "select loc from chunks where doc=? and line=?",
+                        (ref["doc"], ref["line"]),
+                    ).fetchone()
+                    if match:
+                        ref["loc"] = match[0]
+            c.execute(
+                "update history set refs=? where rowid=?", (json.dumps(refs), rowid)
+            )
     print(len(manifest), "sources", sum(x["chunks"] for x in manifest), "passages")
 
 

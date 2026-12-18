@@ -17,7 +17,7 @@ def available():
     return ctypes.windll.kernel32.GlobalMemoryStatusEx(mem) and mem[2] > 900 * 1024**2
 
 
-def summarize(question, refs, deadline):
+def summarize(question, refs, deadline, cancelled=None):
     if not _lock.acquire(blocking=False):
         return None, "busy"
     try:
@@ -64,21 +64,27 @@ def summarize(question, refs, deadline):
                 "17",
                 "--no-escape",
             ]
-            process = subprocess.run(
+            with subprocess.Popen(
                 cmd,
                 stdin=subprocess.DEVNULL,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.DEVNULL,
                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
-                timeout=max(0.1, deadline - time.monotonic()),
-                check=True,
-            )
-            output = (
-                process.stdout.decode("utf8")
-                .strip()
-                .removesuffix("[end of text]")
-                .strip()
-            )
+            ) as process:
+                while True:
+                    stopped = cancelled is not None and cancelled.is_set()
+                    if stopped or time.monotonic() >= deadline:
+                        process.kill()
+                        process.communicate()
+                        return None, "cancelled" if stopped else "timeout"
+                    try:
+                        stdout, _ = process.communicate(timeout=0.1)
+                        break
+                    except subprocess.TimeoutExpired:
+                        continue
+                if process.returncode:
+                    return None, "model error"
+            output = stdout.decode("utf8").strip().removesuffix("[end of text]").strip()
         lines = output.strip().splitlines()
         if len(lines) == len(choices) and all(
             line in group for line, group in zip(lines, choices)
@@ -86,6 +92,12 @@ def summarize(question, refs, deadline):
             from .answer import tokens
 
             for line, group in zip(lines, choices):
+                if len(group) > 1 and re.search(
+                    r"\b(what if|steps|procedure|process|how do|how should|what happens)\b",
+                    question,
+                    re.I,
+                ):
+                    return None, "multi-step guidance"
                 topical = tokens(question) - {
                     "if",
                     "from",

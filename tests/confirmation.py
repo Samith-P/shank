@@ -58,6 +58,7 @@ def test_confirmation(client):
                 correct=fragment in response["answer"]
                 and any(x["doc"] == doc for x in refs),
                 quote=any(response["answer"] in x["line"] for x in refs),
+                cited_lines=bool(refs) and all(any(line in x["line"] for x in refs) for line in response["answer"].splitlines()),
             )
         )
     ranks = [x["rank"] for x in output if x["rank"]]

@@ -1,0 +1,402 @@
+[
+  {
+    "question": "What does the hiring coordinator do before arrival?",
+    "doc": 16,
+    "brief": false,
+    "rank": 1,
+    "route": "Local retrieval",
+    "correct": true,
+    "quote": true,
+    "ms": 62.4
+  },
+  {
+    "question": "What does the hiring coordinator do before arrival?",
+    "doc": 16,
+    "brief": true,
+    "rank": 1,
+    "route": "Qwen2.5-0.5B-Instruct Q4_K_M · quotes-v1",
+    "correct": true,
+    "quote": true,
+    "ms": 3113.1
+  },
+  {
+    "question": "How do I cancel approved time off?",
+    "doc": 1,
+    "brief": false,
+    "rank": 1,
+    "route": "Local retrieval",
+    "correct": true,
+    "quote": true,
+    "ms": 30.1
+  },
+  {
+    "question": "How do I cancel approved time off?",
+    "doc": 1,
+    "brief": true,
+    "rank": 1,
+    "route": "Local retrieval · fallback (multi-step guidance)",
+    "correct": true,
+    "quote": true,
+    "ms": 2186.4
+  },
+  {
+    "question": "How are course refunds handled?",
+    "doc": 2,
+    "brief": false,
+    "rank": 2,
+    "route": "Local retrieval",
+    "correct": false,
+    "quote": true,
+    "ms": 56
+  },
+  {
+    "question": "How are course refunds handled?",
+    "doc": 2,
+    "brief": true,
+    "rank": 2,
+    "route": "Local retrieval",
+    "correct": false,
+    "quote": true,
+    "ms": 55.5
+  },
+  {
+    "question": "When does a temporary VPN grant expire?",
+    "doc": 12,
+    "brief": false,
+    "rank": 1,
+    "route": "Local retrieval",
+    "correct": true,
+    "quote": true,
+    "ms": 54.4
+  },
+  {
+    "question": "When does a temporary VPN grant expire?",
+    "doc": 12,
+    "brief": true,
+    "rank": 1,
+    "route": "Qwen2.5-0.5B-Instruct Q4_K_M · quotes-v1",
+    "correct": true,
+    "quote": true,
+    "ms": 2343
+  },
+  {
+    "question": "Which date starts the response clock for a monitoring alert?",
+    "doc": 13,
+    "brief": false,
+    "rank": 1,
+    "route": "Local retrieval",
+    "correct": true,
+    "quote": true,
+    "ms": 70.5
+  },
+  {
+    "question": "Which date starts the response clock for a monitoring alert?",
+    "doc": 13,
+    "brief": true,
+    "rank": 1,
+    "route": "Qwen2.5-0.5B-Instruct Q4_K_M · quotes-v1",
+    "correct": true,
+    "quote": true,
+    "ms": 2750.1
+  },
+  {
+    "question": "What is required for a damaged seal?",
+    "doc": 20,
+    "brief": false,
+    "rank": 1,
+    "route": "Local retrieval",
+    "correct": true,
+    "quote": true,
+    "ms": 62.6
+  },
+  {
+    "question": "What is required for a damaged seal?",
+    "doc": 20,
+    "brief": true,
+    "rank": 1,
+    "route": "Qwen2.5-0.5B-Instruct Q4_K_M · quotes-v1",
+    "correct": true,
+    "quote": true,
+    "ms": 2469.9
+  },
+  {
+    "question": "What happens to unused room reservations?",
+    "doc": 19,
+    "brief": false,
+    "rank": 1,
+    "route": "Local retrieval",
+    "correct": true,
+    "quote": true,
+    "ms": 68.5
+  },
+  {
+    "question": "What happens to unused room reservations?",
+    "doc": 19,
+    "brief": true,
+    "rank": 1,
+    "route": "Local retrieval · fallback (multi-step guidance)",
+    "correct": true,
+    "quote": true,
+    "ms": 2175.6
+  },
+  {
+    "question": "How are stale opportunities handled?",
+    "doc": 21,
+    "brief": false,
+    "rank": 1,
+    "route": "Local retrieval",
+    "correct": true,
+    "quote": true,
+    "ms": 62.3
+  },
+  {
+    "question": "How are stale opportunities handled?",
+    "doc": 21,
+    "brief": true,
+    "rank": 1,
+    "route": "Qwen2.5-0.5B-Instruct Q4_K_M · quotes-v1",
+    "correct": true,
+    "quote": true,
+    "ms": 2012.9
+  },
+  {
+    "question": "What if the customer changes quantities?",
+    "doc": 24,
+    "brief": false,
+    "rank": 1,
+    "route": "Local retrieval",
+    "correct": true,
+    "quote": true,
+    "ms": 59.4
+  },
+  {
+    "question": "What if the customer changes quantities?",
+    "doc": 24,
+    "brief": true,
+    "rank": 1,
+    "route": "Qwen2.5-0.5B-Instruct Q4_K_M · quotes-v1",
+    "correct": true,
+    "quote": true,
+    "ms": 2194.3
+  },
+  {
+    "question": "When does the renewal review start?",
+    "doc": 25,
+    "brief": false,
+    "rank": 1,
+    "route": "Local retrieval",
+    "correct": true,
+    "quote": true,
+    "ms": 74.6
+  },
+  {
+    "question": "When does the renewal review start?",
+    "doc": 25,
+    "brief": true,
+    "rank": 1,
+    "route": "Qwen2.5-0.5B-Instruct Q4_K_M · quotes-v1",
+    "correct": true,
+    "quote": true,
+    "ms": 2868.8
+  },
+  {
+    "question": "What do I do with a duplicate invoice number?",
+    "doc": 9,
+    "brief": false,
+    "rank": 1,
+    "route": "Local retrieval",
+    "correct": true,
+    "quote": true,
+    "ms": 87.8
+  },
+  {
+    "question": "What do I do with a duplicate invoice number?",
+    "doc": 9,
+    "brief": true,
+    "rank": 1,
+    "route": "Qwen2.5-0.5B-Instruct Q4_K_M · quotes-v1",
+    "correct": true,
+    "quote": true,
+    "ms": 2582.1
+  },
+  {
+    "question": "How long do compensation exports last?",
+    "doc": 10,
+    "brief": false,
+    "rank": 1,
+    "route": "Local retrieval",
+    "correct": true,
+    "quote": true,
+    "ms": 76.2
+  },
+  {
+    "question": "How long do compensation exports last?",
+    "doc": 10,
+    "brief": true,
+    "rank": 1,
+    "route": "Qwen2.5-0.5B-Instruct Q4_K_M · quotes-v1",
+    "correct": true,
+    "quote": true,
+    "ms": 2151.4
+  },
+  {
+    "question": "What is the first step in a recovery drill?",
+    "doc": 15,
+    "brief": false,
+    "rank": 1,
+    "route": "Local retrieval",
+    "correct": true,
+    "quote": true,
+    "ms": 66.2
+  },
+  {
+    "question": "What is the first step in a recovery drill?",
+    "doc": 15,
+    "brief": true,
+    "rank": 1,
+    "route": "Qwen2.5-0.5B-Instruct Q4_K_M · quotes-v1",
+    "correct": true,
+    "quote": true,
+    "ms": 2371.2
+  },
+  {
+    "question": "What should I do if the wrong file is opened?",
+    "doc": 5,
+    "brief": false,
+    "rank": 1,
+    "route": "Local retrieval",
+    "correct": true,
+    "quote": true,
+    "ms": 67.6
+  },
+  {
+    "question": "What should I do if the wrong file is opened?",
+    "doc": 5,
+    "brief": true,
+    "rank": 1,
+    "route": "Qwen2.5-0.5B-Instruct Q4_K_M · quotes-v1",
+    "correct": true,
+    "quote": true,
+    "ms": 2656.1
+  },
+  {
+    "question": "Who checks a quantity mismatch?",
+    "doc": 9,
+    "brief": false,
+    "rank": 1,
+    "route": "Local retrieval",
+    "correct": true,
+    "quote": true,
+    "ms": 60.9
+  },
+  {
+    "question": "Who checks a quantity mismatch?",
+    "doc": 9,
+    "brief": true,
+    "rank": 1,
+    "route": "Qwen2.5-0.5B-Instruct Q4_K_M · quotes-v1",
+    "correct": true,
+    "quote": true,
+    "ms": 2254.9
+  },
+  {
+    "question": "What is the minimum password length?",
+    "doc": 11,
+    "brief": false,
+    "rank": 1,
+    "route": "Local retrieval",
+    "correct": true,
+    "quote": true,
+    "ms": 67
+  },
+  {
+    "question": "What is the minimum password length?",
+    "doc": 11,
+    "brief": true,
+    "rank": 1,
+    "route": "Qwen2.5-0.5B-Instruct Q4_K_M · quotes-v1",
+    "correct": true,
+    "quote": true,
+    "ms": 2211.6
+  },
+  {
+    "question": "How do I report phishing?",
+    "doc": 11,
+    "brief": false,
+    "rank": 1,
+    "route": "Local retrieval",
+    "correct": true,
+    "quote": true,
+    "ms": 62.3
+  },
+  {
+    "question": "How do I report phishing?",
+    "doc": 11,
+    "brief": true,
+    "rank": 1,
+    "route": "Local retrieval · fallback (multi-step guidance)",
+    "correct": true,
+    "quote": true,
+    "ms": 2071.6
+  },
+  {
+    "question": "Who needs to consent to Cedar contract changes?",
+    "doc": 25,
+    "brief": false,
+    "rank": 1,
+    "route": "Local retrieval",
+    "correct": true,
+    "quote": true,
+    "ms": 66.2
+  },
+  {
+    "question": "Who needs to consent to Cedar contract changes?",
+    "doc": 25,
+    "brief": true,
+    "rank": 1,
+    "route": "Qwen2.5-0.5B-Instruct Q4_K_M · quotes-v1",
+    "correct": true,
+    "quote": true,
+    "ms": 2068.6
+  },
+  {
+    "question": "How long can I book meeting rooms in advance?",
+    "doc": 19,
+    "brief": false,
+    "rank": 1,
+    "route": "Local retrieval",
+    "correct": true,
+    "quote": true,
+    "ms": 83.6
+  },
+  {
+    "question": "How long can I book meeting rooms in advance?",
+    "doc": 19,
+    "brief": true,
+    "rank": 1,
+    "route": "Local retrieval · fallback (incomplete quotation)",
+    "correct": true,
+    "quote": true,
+    "ms": 2330.6
+  },
+  {
+    "question": "How do I request production access?",
+    "doc": 12,
+    "brief": false,
+    "rank": 1,
+    "route": "Local retrieval",
+    "correct": true,
+    "quote": true,
+    "ms": 61.3
+  },
+  {
+    "question": "How do I request production access?",
+    "doc": 12,
+    "brief": true,
+    "rank": 1,
+    "route": "Qwen2.5-0.5B-Instruct Q4_K_M · quotes-v1",
+    "correct": true,
+    "quote": true,
+    "ms": 2374.5
+  }
+]

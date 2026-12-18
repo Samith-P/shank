@@ -1,0 +1,108 @@
+[
+  [
+    "What does the hiring coordinator do before arrival?",
+    16,
+    "device class"
+  ],
+  [
+    "How do I cancel approved time off?",
+    1,
+    "original request"
+  ],
+  [
+    "How are course refunds handled?",
+    2,
+    "credit note"
+  ],
+  [
+    "When does a temporary VPN grant expire?",
+    12,
+    "30 days"
+  ],
+  [
+    "Which date starts the response clock for a monitoring alert?",
+    13,
+    "whichever comes first"
+  ],
+  [
+    "What is required for a damaged seal?",
+    20,
+    "second inspection",
+    "E062"
+  ],
+  [
+    "What happens to unused room reservations?",
+    19,
+    "10 minutes"
+  ],
+  [
+    "How are stale opportunities handled?",
+    21,
+    "45 days"
+  ],
+  [
+    "What if the customer changes quantities?",
+    24,
+    "recalculate"
+  ],
+  [
+    "When does the renewal review start?",
+    25,
+    "90 days",
+    "E087"
+  ],
+  [
+    "What do I do with a duplicate invoice number?",
+    9,
+    "Accounts Payable"
+  ],
+  [
+    "How long do compensation exports last?",
+    10,
+    "24 hours",
+    "E022"
+  ],
+  [
+    "What is the first step in a recovery drill?",
+    15,
+    "isolated restore",
+    "E042"
+  ],
+  [
+    "What should I do if the wrong file is opened?",
+    5,
+    "privacy lead",
+    "E002"
+  ],
+  [
+    "Who checks a quantity mismatch?",
+    9,
+    "receiving"
+  ],
+  [
+    "What is the minimum password length?",
+    11,
+    "14 characters"
+  ],
+  [
+    "How do I report phishing?",
+    11,
+    "15 minutes"
+  ],
+  [
+    "Who needs to consent to Cedar contract changes?",
+    25,
+    "legal review",
+    "E087"
+  ],
+  [
+    "How long can I book meeting rooms in advance?",
+    19,
+    "14 days"
+  ],
+  [
+    "How do I request production access?",
+    12,
+    "system owner"
+  ]
+]

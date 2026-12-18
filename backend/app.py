@@ -3,7 +3,9 @@ from .db import connection, rows, digest
 from .answer import answer, ACL, guarded, DENY
 from .generation import summarize, MODEL, PROMPT
 from .seed import ingest
+from .governance import migrate, reviewers, eligible, sensitive, categories
 import time, json, secrets, re, math, bcrypt
+import threading
 from fastapi import FastAPI, Request, Response, HTTPException, Depends
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
@@ -46,6 +48,7 @@ def check(ok, status=403):
 def db():
     with connection() as c:
         c.execute("begin immediate")
+        migrate(c)
         yield c
 
 
@@ -59,7 +62,7 @@ def audit(c, uid, event, detail="", ms=0):
 def user(request: Request, c=Depends(db)):
     result = rows(
         c,
-        "select id,name,dept,role,grade,office from users join sessions on id=uid where token=? and expires>?",
+        "select id,name,dept,role,grade,office from users join sessions on id=uid where token=? and expires>? and id not in (select uid from disabled)",
         digest(request.cookies.get("sid", "")),
         time.time(),
     )
@@ -90,7 +93,10 @@ def login(data: Login, response: Response, c=Depends(db)):
         < 10,
         429,
     )
-    row = c.execute("select password from users where id=?", (uid,)).fetchone()
+    row = c.execute(
+        "select password from users where id=? and id not in (select uid from disabled)",
+        (uid,),
+    ).fetchone()
     if (
         not bcrypt.checkpw(data.password.encode()[:72], row[0] if row else dummy)
         or not row
@@ -119,6 +125,16 @@ def visible(c, u, doc):
     ).fetchone()
 
 
+def live(c, u, ref):
+    return not ref["doc"] or (
+        visible(c, u, ref["doc"])
+        and c.execute(
+            "select 1 from chunks where doc=? and loc=? and line=?",
+            (ref["doc"], ref["loc"], ref["line"]),
+        ).fetchone()
+    )
+
+
 @app.get("/api/home")
 def home(u=Depends(user), c=Depends(db)):
     history = []
@@ -128,16 +144,19 @@ def home(u=Depends(user), c=Depends(db)):
         u["id"],
     ):
         refs = json.loads(row.pop("refs"))
-        if all(not x["doc"] or visible(c, u, x["doc"]) for x in refs):
+        if all(live(c, u, x) for x in refs):
             history.append(dict(row, sources=[x["title"] for x in refs]))
     docs = rows(
         c,
-        f"select id,title,start,status,dept,label,author,kind from docs where ({ACL}) or (author=? and status in ('draft','rejected')) or (status='draft' and dept=? and ? in ('reviewer','head'))",
+        f"select id,title,start,status,dept,label,author,kind from docs where ({ACL}) or (author=? and status in ('draft','rejected')) or (status='draft' and id in (select doc from reviews where dept=?) and ? in ('reviewer','head'))",
         u["id"],
         u["id"],
         u["dept"],
         u["role"],
     )
+    for d in docs:
+        if d["status"] == "draft":
+            d["pending"] = [k for k, v in reviewers(c, d["id"]).items() if not v]
     return dict(user=u, history=history, docs=docs)
 
 
@@ -145,10 +164,39 @@ class Query(Body):
     q: str = Field(min_length=1, max_length=600)
     brief: bool = False
     previous: int | None = None
+    job: str | None = Field(default=None, pattern=r"^[a-f0-9-]{36}$")
+
+
+jobs = {}
+job_lock = threading.Lock()
+
+
+@app.post("/api/stop/{job}")
+def stop(job: str, request: Request):
+    key = (digest(request.cookies.get("sid", "")), job)
+    with job_lock:
+        current = jobs.get(key)
+        check(current is not None, 404)
+        current.set()
+    return True
 
 
 @app.post("/api/ask")
-def ask(data: Query, u=Depends(user), c=Depends(db)):
+def ask(data: Query, request: Request, u=Depends(user), c=Depends(db)):
+    token = digest(request.cookies.get("sid", ""))
+    key = (token, data.job or secrets.token_hex(16))
+    cancelled = threading.Event()
+    with job_lock:
+        check(key not in jobs, 409)
+        jobs[key] = cancelled
+    try:
+        return execute_query(data, u, c, token, cancelled)
+    finally:
+        with job_lock:
+            jobs.pop(key, None)
+
+
+def execute_query(data, u, c, token, cancelled):
     t = time.perf_counter()
     query = data.q
     if data.previous and re.fullmatch(
@@ -161,9 +209,7 @@ def ask(data: Query, u=Depends(user), c=Depends(db)):
         check(
             prior
             and json.loads(prior[1])
-            and all(
-                not x["doc"] or visible(c, u, x["doc"]) for x in json.loads(prior[1])
-            ),
+            and all(live(c, u, x) for x in json.loads(prior[1])),
             404,
         )
         term = re.search(r"(?i)20\d\d|G[1-5]", query)[0]
@@ -176,6 +222,7 @@ def ask(data: Query, u=Depends(user), c=Depends(db)):
         )
         check(len(query) <= 600, 422)
     result, refs = answer(c, u, query)
+    retrieval_ms = round((time.perf_counter() - t) * 1000)
     route = "Local retrieval" if refs else "Unavailable"
     if refs and all(not x["doc"] for x in refs):
         route = "Local SQL"
@@ -185,18 +232,30 @@ def ask(data: Query, u=Depends(user), c=Depends(db)):
         and result == "\n".join(x["line"] for x in refs)
         and all(x["doc"] for x in refs)
         and len(refs) <= 3
+        and len({x["doc"] for x in refs}) == len(refs)
         and not any("Finance reimbursement deadline" in x["line"] for x in refs)
     ):
-        brief, reason = summarize(query, refs, time.monotonic() + 8)
+        brief, reason = summarize(query, refs, time.monotonic() + 8, cancelled)
         if brief:
             result = brief
             route = MODEL + " · " + PROMPT
         else:
             route += " · fallback (" + reason + ")"
+    if cancelled.is_set():
+        audit(c, u["id"], "cancelled")
+        return Response(status_code=409)
+    check(
+        c.execute(
+            "select 1 from sessions where uid=? and token=? and expires>?",
+            (u["id"], token, time.time()),
+        ).fetchone(),
+        401,
+    )
     for ref in refs:
         ref["route"] = route
-    check(all(not x["doc"] or visible(c, u, x["doc"]) for x in refs))
+    check(all(live(c, u, x) for x in refs))
     ms = round((time.perf_counter() - t) * 1000)
+    audit(c, u["id"], "retrieval", f"{len(refs)} sources", retrieval_ms)
     audit(
         c,
         u["id"],
@@ -224,7 +283,7 @@ def source(key: int, index: int, u=Depends(user), c=Depends(db)):
     refs = json.loads(row[0])
     check(0 <= index < len(refs), 404)
     ref = refs[index]
-    check(not ref["doc"] or visible(c, u, ref["doc"]), 404)
+    check(all(live(c, u, x) for x in refs), 404)
     return ref
 
 
@@ -233,7 +292,7 @@ def read(key: int, u=Depends(user), c=Depends(db)):
     check(
         visible(c, u, key)
         or c.execute(
-            "select 1 from docs where id=? and status='draft' and dept=? and ? in ('head','reviewer')",
+            "select 1 from docs where id=? and status='draft' and id in (select doc from reviews where dept=?) and ? in ('head','reviewer')",
             (key, u["dept"], u["role"]),
         ).fetchone(),
         404,
@@ -245,6 +304,7 @@ class Upload(Body):
     title: str = Field(pattern=r"^[\w -]{1,60}\.txt$")
     content: str = Field(min_length=12, max_length=12000)
     private: bool
+    joint: bool = False
 
 
 @app.post("/api/upload")
@@ -255,32 +315,14 @@ def upload(data: Upload, u=Depends(user), c=Depends(db)):
         and len(lines) <= 30
         and all(len(x) <= 400 and x.isprintable() for x in lines)
         and not guarded(data.title + " " + data.content)
-        and not re.search(
-            r"[<>]|restricted|confidential|salary|payroll|bank account|password\s*[:=]",
-            data.title + " " + data.content,
-            re.I,
-        ),
+        and not sensitive(data.title + " " + data.content)
+        and len(data.content.encode()) <= 12000,
         422,
     )
     if not data.private:
-        categories = {
-            "HR": "leave|benefit|personnel",
-            "Finance": "invoice|expense|procurement",
-            "IT": "vpn|incident|security",
-            "Operations": "handover|dispatch|office",
-            "Sales": "discount|deal|forecast",
-        }
-        check(
-            {
-                k
-                for k, v in categories.items()
-                if re.search(
-                    r"\b(" + v + r")s?\b", data.title + " " + data.content, re.I
-                )
-            }
-            == {u["dept"]},
-            422,
-        )
+        owners = categories(data.content)
+        check(u["dept"] in owners and categories(data.title) <= owners, 422)
+        check(data.joint == (len(owners) > 1), 422)
     key = c.execute(
         "insert into docs(title,dept,label,grantee,start,end,status,author,kind) values(?,?,?,?,2026,9999,?,?,?)",
         (
@@ -293,6 +335,10 @@ def upload(data: Upload, u=Depends(user), c=Depends(db)):
             "note",
         ),
     ).lastrowid
+    if not data.private:
+        c.executemany(
+            "insert into reviews(doc,dept) values(?,?)", [(key, k) for k in owners]
+        )
     ingest(c, key, data.title, [(f"Line {i}", x) for i, x in enumerate(lines, 1)])
     audit(c, u["id"], "upload", str(key))
     return key
@@ -320,7 +366,13 @@ def narrow(key: int, uid: str, u=Depends(user), c=Depends(db)):
 @app.post("/api/document/{key}/{action}")
 def change(key: int, action: str, u=Depends(user), c=Depends(db)):
     row = c.execute("select * from docs where id=?", (key,)).fetchone()
-    check(row and row["dept"] == u["dept"])
+    check(
+        row
+        and (
+            row["dept"] == u["dept"]
+            or (row["status"] == "draft" and eligible(c, key, u))
+        )
+    )
     review = u["role"] in ("head", "reviewer")
     if action == "retire":
         check(
@@ -337,11 +389,22 @@ def change(key: int, action: str, u=Depends(user), c=Depends(db)):
         )
         status = "published" if action == "approve" else "rejected"
         if action == "approve":
+            check(
+                c.execute(
+                    "update reviews set approved_by=? where doc=? and dept=? and approved_by is null",
+                    (u["id"], key, u["dept"]),
+                ).rowcount
+                == 1
+            )
+            if not all(reviewers(c, key).values()):
+                audit(c, u["id"], "partial approval", str(key))
+                return True
             prior = c.execute(
                 "select id from docs where kind='note' and label='internal' and status='published' and dept=? and title=? collate nocase",
-                (u["dept"], row["title"]),
+                (row["dept"], row["title"]),
             ).fetchone()
             if prior:
+                check(set(reviewers(c, prior[0])) <= set(reviewers(c, key)), 409)
                 c.execute("update docs set status='retired' where id=?", (prior[0],))
                 audit(c, u["id"], "replace", str(prior[0]))
     c.execute("update docs set status=? where id=?", (status, key))
@@ -357,6 +420,19 @@ def revoke(uid: str, u=Depends(user), c=Depends(db)):
     return True
 
 
+@app.post("/api/account/{uid}/{action}")
+def account(uid: str, action: str, u=Depends(user), c=Depends(db)):
+    check(u["role"] == "admin" and uid != u["id"] and action in ("disable", "enable"))
+    check(c.execute("select 1 from users where id=?", (uid,)).fetchone(), 404)
+    if action == "disable":
+        c.execute("insert or ignore into disabled values(?)", (uid,))
+        c.execute("delete from sessions where uid=?", (uid,))
+    else:
+        c.execute("delete from disabled where uid=?", (uid,))
+    audit(c, u["id"], action, digest(uid)[:12])
+    return True
+
+
 @app.get("/api/stats")
 def stats(u=Depends(user), c=Depends(db)):
     check(u["role"] == "auditor")
@@ -368,6 +444,10 @@ def stats(u=Depends(user), c=Depends(db)):
     ]
     return dict(
         requests=len(times),
+        routes=rows(
+            c,
+            "select detail,count(*) as count from events where action in ('answer','refusal') group by detail order by count(*) desc",
+        ),
         timings=(
             [times[math.ceil(len(times) * p) - 1] for p in (0.5, 0.95, 1)]
             if times

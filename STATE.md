@@ -5,4 +5,6 @@
 - [x] Authenticated walkthrough and fresh environment with cached assets
 - [x] Expand to 208 passages, 2 OCR pages, Qwen quotation generation, travel cross-reference
 - [x] Note replacement, named narrowing, 87 checks and reports
-- [ ] Broader governance, long-form corpus, independent evaluation and unresolved accuracy gaps in RELEASE.md
+- [x] 200 application cases, joint governance, account suspension, cancellation and 101 tests
+- [x] 20 additional policy questions run in both modes, see reports/expanded-*.json
+- [ ] Independent human review, fuller long-form manuals and remaining limitations in RELEASE.md

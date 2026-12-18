@@ -1,0 +1,152 @@
+[
+  {
+    "question": "When does the automatic screen lock activate?",
+    "rank": 1,
+    "ms": 2942,
+    "route": "Qwen2.5-0.5B-Instruct Q4_K_M · quotes-v1",
+    "answer": "The automatic screen lock activates after five minutes of inactivity.",
+    "correct": true,
+    "quote": true,
+    "cited_lines": true
+  },
+  {
+    "question": "What if I lose my badge?",
+    "rank": 1,
+    "ms": 4016,
+    "route": "Local retrieval · fallback (multi-step guidance)",
+    "answer": "A lost badge must be reported to reception immediately. Collect a temporary pass only after identity verification.",
+    "correct": true,
+    "quote": true,
+    "cited_lines": true
+  },
+  {
+    "question": "When should I report a lost device?",
+    "rank": 1,
+    "ms": 4233,
+    "route": "Qwen2.5-0.5B-Instruct Q4_K_M · quotes-v1",
+    "answer": "Lost devices must be reported to Security Desk immediately with the asset tag and last known location.",
+    "correct": true,
+    "quote": true,
+    "cited_lines": true
+  },
+  {
+    "question": "What happens if I return early from leave?",
+    "rank": 2,
+    "ms": 130,
+    "route": "Local retrieval",
+    "answer": "To cancel approved time off, reopen the original request. The balance changes only when the cancellation is accepted.\nAn employee returning early from approved leave should cancel the remaining dates through the original entry. If the request is locked because payroll has closed, send HR the request number and actual return date.",
+    "correct": true,
+    "quote": false,
+    "cited_lines": true
+  },
+  {
+    "question": "How much leave for a July starter?",
+    "rank": 1,
+    "ms": 2770,
+    "route": "Local retrieval · fallback (incomplete quotation)",
+    "answer": "Annual leave accrues at two days per full month. A July starter receives 12 days by December if they remain employed.",
+    "correct": true,
+    "quote": true,
+    "cited_lines": true
+  },
+  {
+    "question": "What if a course spans December and January?",
+    "rank": 1,
+    "ms": 4506,
+    "route": "Qwen2.5-0.5B-Instruct Q4_K_M · quotes-v1",
+    "answer": "For a course spanning December and January, use the start date to determine the benefit year.",
+    "correct": true,
+    "quote": true,
+    "cited_lines": true
+  },
+  {
+    "question": "Who claims a shared room?",
+    "rank": 1,
+    "ms": 2874,
+    "route": "Local retrieval · fallback (incomplete quotation)",
+    "answer": "A shared room is claimed once by the employee who paid. Attach the second traveller's name to prevent a duplicate claim.",
+    "correct": true,
+    "quote": true,
+    "cited_lines": true
+  },
+  {
+    "question": "Can personal fines be reimbursed?",
+    "rank": 1,
+    "ms": 2749,
+    "route": "Qwen2.5-0.5B-Instruct Q4_K_M · quotes-v1",
+    "answer": "Personal purchases and fines are excluded even when made on a business trip.",
+    "correct": true,
+    "quote": true,
+    "cited_lines": true
+  },
+  {
+    "question": "What if a receipt is lost?",
+    "rank": 1,
+    "ms": 2763,
+    "route": "Local retrieval · fallback (multi-step guidance)",
+    "answer": "A lost receipt requires a signed declaration and an independent cost owner review. Repeated exceptions go to Finance control.",
+    "correct": true,
+    "quote": true,
+    "cited_lines": true
+  },
+  {
+    "question": "How do we handle a sole supplier exception?",
+    "rank": 1,
+    "ms": 2498,
+    "route": "Qwen2.5-0.5B-Instruct Q4_K_M · quotes-v1",
+    "answer": "A sole supplier exception needs a market search record and written Finance approval before commitment.",
+    "correct": true,
+    "quote": true,
+    "cited_lines": true
+  },
+  {
+    "question": "How often does a sponsor review access?",
+    "rank": 1,
+    "ms": 2417,
+    "route": "Qwen2.5-0.5B-Instruct Q4_K_M · quotes-v1",
+    "answer": "The sponsor reviews active access every quarter and closes assignments with no current business need.",
+    "correct": true,
+    "quote": true,
+    "cited_lines": true
+  },
+  {
+    "question": "Who owns a declined handover?",
+    "rank": 2,
+    "ms": 40,
+    "route": "Local retrieval",
+    "answer": "If acceptance is declined, the outgoing lead retains ownership and schedules a review after resolving the gaps.\nWhen a project handover is declined, record the reason and agreed remediation in the transition log. Schedule another acceptance meeting after the remediation is complete.",
+    "correct": true,
+    "quote": false,
+    "cited_lines": true
+  },
+  {
+    "question": "How do we log a lost deal?",
+    "rank": 2,
+    "ms": 45,
+    "route": "Local retrieval",
+    "answer": "A lost deal requires a reason and competitor outcome before closure. Do not move it into the next quarter automatically.\nTo record a lost opportunity, capture the customer decision date, reason for loss and winning alternative. If the customer selected no supplier, record that outcome explicitly.",
+    "correct": true,
+    "quote": false,
+    "cited_lines": true
+  },
+  {
+    "question": "What is the probability of closed won deals?",
+    "rank": 1,
+    "ms": 2501,
+    "route": "Qwen2.5-0.5B-Instruct Q4_K_M · quotes-v1",
+    "answer": "Closed won deals carry a probability of 100 percent and require a signed order.",
+    "correct": true,
+    "quote": true,
+    "cited_lines": true
+  },
+  {
+    "question": "How are promotional credits treated?",
+    "rank": 1,
+    "ms": 2354,
+    "route": "Local retrieval · fallback (incomplete quotation)",
+    "answer": "Calculate the discount against the current list price before taxes. Include promotional credits in the total concession.",
+    "correct": true,
+    "quote": true,
+    "cited_lines": true
+  }
+]
